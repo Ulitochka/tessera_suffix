@@ -1,0 +1,5 @@
+{
+  "name": "baseline",
+  "max_num_seqs": 16,
+  "speculative_config": null
+}

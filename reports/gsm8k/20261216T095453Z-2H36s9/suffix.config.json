@@ -1,0 +1,8 @@
+{
+  "source": "/content/drive/Othercomputers/MacBookPro2/suffix_decoding/configs/gsm8k/03-vllm-suffix.json",
+  "speculative_config": {
+    "method": "suffix",
+    "num_speculative_tokens": 8,
+    "suffix_decoding_corpus_tokens": 1048576
+  }
+}

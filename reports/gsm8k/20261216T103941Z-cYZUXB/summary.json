@@ -1,0 +1,29 @@
+{
+  "configs": [
+    "baseline",
+    "dflash"
+  ],
+  "baseline": "baseline",
+  "results": {
+    "baseline": {
+      "questions": 100,
+      "accuracy": 0.9,
+      "strict_accuracy": 0.82,
+      "length_stops": 0,
+      "output_tokens": 24162,
+      "model_load_seconds": 48.67308924000008,
+      "generation_seconds": 124.91315197599943,
+      "output_tokens_per_second": 193.43039237887808,
+      "requests_per_second": 0.8005562138021608,
+      "speculative_decoding": null,
+      "speedup_vs_baseline": 1.0,
+      "exact_token_matches_vs_baseline": 100
+    }
+  },
+  "failures": {
+    "dflash": {
+      "error": "Engine core initialization failed. See root cause above. Failed core proc(s): {}",
+      "log": "02.log"
+    }
+  }
+}

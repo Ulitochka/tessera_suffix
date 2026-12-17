@@ -1,0 +1,13 @@
+[package]
+name = "tessera-suffix-vllm"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.92"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+tessera-high-m-suffix = { path = ".." }

@@ -1,0 +1,92 @@
+{
+  "configs": [
+    "baseline",
+    "dflash",
+    "suffix",
+    "tessera_suffix"
+  ],
+  "baseline": "baseline",
+  "results": {
+    "baseline": {
+      "questions": 100,
+      "accuracy": 0.91,
+      "strict_accuracy": 0.81,
+      "length_stops": 0,
+      "output_tokens": 24261,
+      "model_load_seconds": 1076.3752118820003,
+      "generation_seconds": 22.243191876999845,
+      "output_tokens_per_second": 1090.7157630145084,
+      "requests_per_second": 4.495757648136962,
+      "speculative_decoding": null,
+      "speedup_vs_baseline": 1.0,
+      "exact_token_matches_vs_baseline": 100
+    },
+    "dflash": {
+      "questions": 100,
+      "accuracy": 0.9,
+      "strict_accuracy": 0.8,
+      "length_stops": 0,
+      "output_tokens": 23942,
+      "model_load_seconds": 129.2210923499997,
+      "generation_seconds": 7.177746945000763,
+      "output_tokens_per_second": 3335.587083726237,
+      "requests_per_second": 13.931948390803763,
+      "speculative_decoding": {
+        "num_spec_steps": 3625,
+        "num_draft_tokens": 54375,
+        "num_accepted_draft_tokens": 20338,
+        "num_verified_draft_tokens": 54375,
+        "accepted_per_step": 5.61048275862069,
+        "mean_acceptance_length": 6.61048275862069,
+        "acceptance_rate": 0.374032183908046
+      },
+      "speedup_vs_baseline": 3.058163452692182,
+      "exact_token_matches_vs_baseline": 44
+    },
+    "suffix": {
+      "questions": 100,
+      "accuracy": 0.91,
+      "strict_accuracy": 0.81,
+      "length_stops": 0,
+      "output_tokens": 23869,
+      "model_load_seconds": 100.30438495099952,
+      "generation_seconds": 18.505571864000558,
+      "output_tokens_per_second": 1289.8277435258879,
+      "requests_per_second": 5.403777885650375,
+      "speculative_decoding": {
+        "num_spec_steps": 13125,
+        "num_draft_tokens": 105000,
+        "num_accepted_draft_tokens": 10657,
+        "num_verified_draft_tokens": 105000,
+        "accepted_per_step": 0.8119619047619048,
+        "mean_acceptance_length": 1.8119619047619047,
+        "acceptance_rate": 0.1014952380952381
+      },
+      "speedup_vs_baseline": 1.1825516667707048,
+      "exact_token_matches_vs_baseline": 45
+    },
+    "tessera_suffix": {
+      "questions": 100,
+      "accuracy": 0.92,
+      "strict_accuracy": 0.81,
+      "length_stops": 0,
+      "output_tokens": 23991,
+      "model_load_seconds": 101.72165000899986,
+      "generation_seconds": 24.07096303399976,
+      "output_tokens_per_second": 996.6780292966753,
+      "requests_per_second": 4.154383015700368,
+      "speculative_decoding": {
+        "num_spec_steps": 873,
+        "num_draft_tokens": 3700,
+        "num_accepted_draft_tokens": 1241,
+        "num_verified_draft_tokens": 3700,
+        "accepted_per_step": 1.4215349369988546,
+        "mean_acceptance_length": 2.421534936998855,
+        "acceptance_rate": 0.3354054054054054
+      },
+      "speedup_vs_baseline": 0.913783465035902,
+      "exact_token_matches_vs_baseline": 53
+    }
+  },
+  "failures": {}
+}

@@ -1,0 +1,8 @@
+# Linux with NVIDIA CUDA. Use ./install_benchmark_deps.sh to select the
+# matching PyTorch backend and vLLM v0.35.0 precompiled CUDA extensions.
+-e ./vllm
+torch==2.14.0+cu132
+
+huggingface-hub>=2,<3
+datasets>=4,<5
+pytest>=8,<10

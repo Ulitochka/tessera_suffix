@@ -1,0 +1,33 @@
+diff --git a/engine/speculate/cases/src/testing/suffix/dirac.rs b/engine/speculate/cases/src/testing/suffix/dirac.rs
+index 2187d9f6..8b1b7be6 100644
+--- a/engine/speculate/cases/src/testing/suffix/dirac.rs
++++ b/engine/speculate/cases/src/testing/suffix/dirac.rs
+@@ -554,6 +554,28 @@ fn check_high_m_e2e() {
+         .unwrap_or(0);
+     assert!(peak >= 32, "expected high-M verify peak >= 32, got {peak}");
+ 
++    for suffix_max in [15usize, 128] {
++        let mut target = open_target(&t_graph, &tw, ctx as usize, &settings);
++        let mut drafter = open_dflash(&d_graph, &dw, ctx as usize, &settings);
++        let (events, _) = spec_events(|emit| {
++            Speculate::new(&mut target, &mut drafter)
++                .unwrap()
++                .with_spec_len(flat_spec(3))
++                .with_knobs(|_, key| match key {
++                    "suffix_max" => Some(suffix_max),
++                    "suffix_bypass" => Some(6),
++                    _ => None,
++                })
++                .generate(req(&prompt, 120), emit)
++        });
++        assert_eq!(collect_ids(&events), want_greedy);
++        let stats = tessera_speculate::SpecStats::from_events(&events);
++        println!(
++            "cpu_toy suffix_max={suffix_max} steps={} drafted={} accepted={} accepted_per_step={:.4}",
++            stats.steps, stats.drafted, stats.accepted, stats.accepted as f64 / stats.steps as f64,
++        );
++    }
++
+     // Non-greedy T=0.6 and T=1.0: Gumbel parity and Drawn runs.
+     let tw_rand = weights(&t_graph, &mut Noise(541));
+     let dw_rand = weights(&d_graph, &mut Noise(547));

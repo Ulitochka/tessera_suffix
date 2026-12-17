@@ -1,0 +1,12 @@
+{
+  "questions": 100,
+  "accuracy": 0.91,
+  "strict_accuracy": 0.81,
+  "length_stops": 0,
+  "output_tokens": 24261,
+  "model_load_seconds": 1076.3752118820003,
+  "generation_seconds": 22.243191876999845,
+  "output_tokens_per_second": 1090.7157630145084,
+  "requests_per_second": 4.495757648136962,
+  "speculative_decoding": null
+}

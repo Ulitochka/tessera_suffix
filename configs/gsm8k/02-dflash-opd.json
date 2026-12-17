@@ -1,0 +1,8 @@
+{
+  "name": "dflash",
+  "max_num_seqs": 16,
+  "speculative_config": {
+    "method": "dflash",
+    "num_speculative_tokens": 15
+  }
+}

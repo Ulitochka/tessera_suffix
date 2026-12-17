@@ -1,0 +1,9 @@
+[suffix] Reusing 100 prepared GSM8K prompts
+vLLM 0.35.0+precompiled from /content/drive/Othercomputers/MacBookPro2/suffix_decoding/vllm/vllm/__init__.py
+[suffix] Initializing vLLM for target /content/drive/Othercomputers/MacBookPro2/suffix_decoding/assets/models/Qwen3-8B
+(MainProcess pid=35540) INFO 12-16 10:44:30 [startup.py:96] non-default args: {'seed': 42, 'max_model_len': 4096, 'enable_prefix_caching': False, 'gpu_memory_utilization': 0.9, 'max_num_batched_tokens': 8192, 'max_num_seqs': 16, 'disable_log_stats': True, 'renderer_num_workers': 1, 'speculative_config': {'method': 'suffix', 'num_speculative_tokens': 8, 'suffix_decoding_corpus_tokens': 1048576}, 'per_request_spec_decode_metrics': 'summary', 'generation_config': 'vllm', 'async_scheduling': False, 'model': '/content/drive/Othercomputers/MacBookPro2/suffix_decoding/assets/models/Qwen3-8B'}
+(MainProcess pid=35540) INFO 12-16 10:44:30 [model.py:788] Resolved architecture: Qwen3ForCausalLM
+(MainProcess pid=35540) INFO 12-16 10:44:30 [model.py:2434] Using max model len 4096
+(MainProcess pid=35540) INFO 12-16 10:44:32 [scheduler.py:394] Chunked prefill is enabled with max_num_batched_tokens=8192.
+(MainProcess pid=35540) INFO 12-16 10:44:32 [kernel.py:601] Final IR op priority after setting platform defaults: IrOpPriorityConfig(rms_norm=['native'], fused_add_rms_norm=['native'], gelu_and_mul_sparse=['triton', 'native'], rotary_embedding=['native'], rotary_embedding_query_only=['native'])
+(MainProcess pid=35540) INFO 12-16 10:44:36 [numa_utils.py:575] Automatic NUMA binding unavailable on this host; starting unbound. Enable debug logging for the skip reason.

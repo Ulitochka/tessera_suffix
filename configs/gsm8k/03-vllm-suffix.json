@@ -1,0 +1,9 @@
+{
+  "name": "suffix",
+  "max_num_seqs": 16,
+  "speculative_config": {
+    "method": "suffix",
+    "num_speculative_tokens": 8,
+    "suffix_decoding_corpus_tokens": 1048576
+  }
+}

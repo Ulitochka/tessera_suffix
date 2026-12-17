@@ -1,0 +1,75 @@
+{
+  "configs": [
+    "baseline",
+    "dflash",
+    "suffix",
+    "tessera_suffix"
+  ],
+  "baseline": "baseline",
+  "results": {
+    "baseline": {
+      "questions": 100,
+      "accuracy": 0.9,
+      "strict_accuracy": 0.82,
+      "length_stops": 0,
+      "output_tokens": 24162,
+      "model_load_seconds": 48.251100537999264,
+      "generation_seconds": 124.63245501900019,
+      "output_tokens_per_second": 193.86603590787414,
+      "requests_per_second": 0.8023592248484155,
+      "speculative_decoding": null,
+      "speedup_vs_baseline": 1.0,
+      "exact_token_matches_vs_baseline": 100
+    },
+    "suffix": {
+      "questions": 100,
+      "accuracy": 0.91,
+      "strict_accuracy": 0.82,
+      "length_stops": 0,
+      "output_tokens": 23983,
+      "model_load_seconds": 111.24229625399948,
+      "generation_seconds": 98.71451448399966,
+      "output_tokens_per_second": 242.95312726161796,
+      "requests_per_second": 1.0130222543535752,
+      "speculative_decoding": {
+        "num_spec_steps": 13266,
+        "num_draft_tokens": 106128,
+        "num_accepted_draft_tokens": 10625,
+        "num_verified_draft_tokens": 106128,
+        "accepted_per_step": 0.8009196442032263,
+        "acceptance_rate": 0.10011495552540328,
+        "mean_acceptance_length": 1.8009196442032263
+      },
+      "speedup_vs_baseline": 1.2532010886995708,
+      "exact_token_matches_vs_baseline": 44
+    },
+    "tessera_suffix": {
+      "questions": 100,
+      "accuracy": 0.91,
+      "strict_accuracy": 0.81,
+      "length_stops": 0,
+      "output_tokens": 23661,
+      "model_load_seconds": 116.94844460900003,
+      "generation_seconds": 114.51749925799959,
+      "output_tokens_per_second": 206.61471088094135,
+      "requests_per_second": 0.8732289881278955,
+      "speculative_decoding": {
+        "num_spec_steps": 849,
+        "num_draft_tokens": 3547,
+        "num_accepted_draft_tokens": 1178,
+        "num_verified_draft_tokens": 3547,
+        "accepted_per_step": 1.3875147232037692,
+        "acceptance_rate": 0.3321116436425148,
+        "mean_acceptance_length": 2.3875147232037692
+      },
+      "speedup_vs_baseline": 1.0657602292911452,
+      "exact_token_matches_vs_baseline": 42
+    }
+  },
+  "failures": {
+    "dflash": {
+      "error": "Engine core initialization failed. See root cause above. Failed core proc(s): {}",
+      "log": "02.log"
+    }
+  }
+}
