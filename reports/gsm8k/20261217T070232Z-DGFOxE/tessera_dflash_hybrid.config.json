@@ -1,0 +1,15 @@
+{
+  "source": "/content/drive/Othercomputers/MacBookPro2/suffix_decoding/configs/gsm8k/05-tessera-dflash-hybrid.json",
+  "speculative_config": {
+    "method": "tessera_dflash",
+    "num_speculative_tokens": 175,
+    "speculator_options": {
+      "draft_tokens": 15,
+      "suffix_max": 160,
+      "enable_bypass": true,
+      "enable_stitch": true,
+      "library": "/content/drive/Othercomputers/MacBookPro2/suffix_decoding/high_m_suffix/vllm_ffi/target/release/libtessera_suffix_vllm.so"
+    },
+    "model": "/content/drive/Othercomputers/MacBookPro2/suffix_decoding/assets/models/Qwen3-8B-Ins-Draft-OPD"
+  }
+}

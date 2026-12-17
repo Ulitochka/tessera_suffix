@@ -1,0 +1,14 @@
+{
+  "name": "tessera_dflash_hybrid",
+  "max_num_seqs": 16,
+  "speculative_config": {
+    "method": "tessera_dflash",
+    "num_speculative_tokens": 175,
+    "speculator_options": {
+      "draft_tokens": 15,
+      "suffix_max": 160,
+      "enable_bypass": true,
+      "enable_stitch": true
+    }
+  }
+}

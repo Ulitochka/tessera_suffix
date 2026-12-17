@@ -1,0 +1,33 @@
+{
+  "questions": 150,
+  "accuracy": 0.92,
+  "strict_accuracy": 0.8533333333333334,
+  "length_stops": 0,
+  "output_tokens": 35742,
+  "model_load_seconds": 42.38809659199978,
+  "generation_seconds": 18.917452081999727,
+  "output_tokens_per_second": 1889.3664878902541,
+  "requests_per_second": 7.929186200647365,
+  "speculative_decoding": {
+    "num_spec_steps": 5865,
+    "num_draft_tokens": 81355,
+    "num_accepted_draft_tokens": 29926,
+    "num_verified_draft_tokens": 81355,
+    "accepted_per_step": 5.102472293265132,
+    "mean_acceptance_length": 6.102472293265132,
+    "acceptance_rate": 0.3678446315530699
+  },
+  "tessera_dflash": {
+    "target_output_wait_ms": 209.59403402594035,
+    "dflash_verified": 79153,
+    "dflash_accepted": 29159,
+    "suffix_verified": 2202,
+    "suffix_accepted": 767,
+    "dflash_launches": 441,
+    "draft_and_copy_ms": 3050.5881309800316,
+    "dflash_rows": 93008,
+    "dflash_proposed": 81392,
+    "suffix_proposed": 2205,
+    "bypass_rounds": 202
+  }
+}

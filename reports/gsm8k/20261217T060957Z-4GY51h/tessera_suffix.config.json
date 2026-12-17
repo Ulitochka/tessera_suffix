@@ -1,0 +1,10 @@
+{
+  "source": "/content/drive/Othercomputers/MacBookPro2/suffix_decoding/configs/gsm8k/04-tessera-suffix.json",
+  "speculative_config": {
+    "method": "tessera_suffix",
+    "num_speculative_tokens": 128,
+    "speculator_options": {
+      "library": "/content/drive/Othercomputers/MacBookPro2/suffix_decoding/high_m_suffix/vllm_ffi/target/release/libtessera_suffix_vllm.so"
+    }
+  }
+}

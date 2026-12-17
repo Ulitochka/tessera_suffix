@@ -174,6 +174,7 @@ from vllm.v1.worker.gpu.spec_decode.adaptive_verification import (
     maybe_create_adaptive_verification_manager,
     resolve_adaptive_cudagraph_mode,
 )
+from vllm.v1.worker.gpu.spec_decode.dflash.tessera import TesseraDFlashSpeculator
 from vllm.v1.worker.gpu.spec_decode.eagle.eagle3_utils import (
     set_eagle3_aux_hidden_state_layers,
 )
@@ -1294,6 +1295,8 @@ class GPUModelRunner(LoRAModelRunnerMixin):
             self.speculator.on_requests_finished(finished_req_ids)
         preempted_req_ids = scheduler_output.preempted_req_ids
         if preempted_req_ids:
+            if isinstance(self.speculator, TesseraDFlashSpeculator):
+                self.speculator.on_requests_finished(preempted_req_ids)
             finished_req_ids = finished_req_ids.union(preempted_req_ids)
         # Sorted so every TP rank frees request slots in the same order.
         # Features like batch-sharded sampling derive rank request ownership
@@ -2439,36 +2442,70 @@ class GPUModelRunner(LoRAModelRunnerMixin):
             spec_hidden_states = get_drafter_hidden_states(
                 self.model, draft_hidden_states
             )
+            propose_args = (
+                input_batch,
+                attn_metadata,
+                slot_mappings_by_layer,
+                spec_hidden_states,
+                aux_hidden_states,
+                num_sampled,
+                num_rejected,
+                self.req_states.last_sampled_tokens,
+                self.req_states.next_prefill_tokens,
+                self.sampler.sampling_states.temperature.gpu,
+                self.sampler.sampling_states.seeds.gpu,
+            )
             with self.draft_context():
-                draft_tokens = self.speculator.propose(
-                    input_batch,
-                    attn_metadata,
-                    slot_mappings_by_layer,
-                    spec_hidden_states,
-                    aux_hidden_states,
-                    num_sampled,
-                    num_rejected,
-                    self.req_states.last_sampled_tokens,
-                    self.req_states.next_prefill_tokens,
-                    self.sampler.sampling_states.temperature.gpu,
-                    self.sampler.sampling_states.seeds.gpu,
-                    num_speculative_tokens=num_spec_tokens,
-                    dp_sync_state=dp_sync_state,
-                    mm_inputs=mm_inputs,
-                )
-            if self.pcp_manager is not None:
-                self.pcp_manager.sync_drafts(
-                    draft_tokens, input_batch.idx_mapping, self.speculator.draft_logits
-                )
-            if num_spec_tokens < self.num_speculative_steps:
-                draft_tokens[:, num_spec_tokens:] = -1
-            self.req_states.draft_tokens[input_batch.idx_mapping] = draft_tokens
-            if self.adaptive_verification is not None:
-                self.adaptive_verification.record_confidences(
-                    self.speculator.draft_token_confidence_probs, input_batch
-                )
+                if (
+                    isinstance(self.speculator, TesseraDFlashSpeculator)
+                    and self.speculator.warming_up
+                ):
+                    draft_tokens = self.speculator.propose_warmup(
+                        *propose_args, num_speculative_tokens=num_spec_tokens
+                    )
+                elif isinstance(self.speculator, TesseraDFlashSpeculator):
+                    hybrid_drafts = self.speculator.propose_hybrid(
+                        async_output,
+                        *propose_args,
+                        num_speculative_tokens=num_spec_tokens,
+                    )
+                    self.draft_tokens_handler.set_draft_widths(
+                        input_batch.req_ids, hybrid_drafts
+                    )
+                    stage_scheduler_drafts(
+                        self.req_states.draft_tokens,
+                        input_batch.idx_mapping,
+                        input_batch.req_ids,
+                        dict(zip(input_batch.req_ids, hybrid_drafts)),
+                    )
+                    draft_tokens = None
+                else:
+                    draft_tokens = self.speculator.propose(
+                        *propose_args,
+                        num_speculative_tokens=num_spec_tokens,
+                        dp_sync_state=dp_sync_state,
+                        mm_inputs=mm_inputs,
+                    )
+            if draft_tokens is not None:
+                if self.pcp_manager is not None:
+                    self.pcp_manager.sync_drafts(
+                        draft_tokens,
+                        input_batch.idx_mapping,
+                        self.speculator.draft_logits,
+                    )
+                if num_spec_tokens < self.num_speculative_steps:
+                    draft_tokens[:, num_spec_tokens:] = -1
+                self.req_states.draft_tokens[input_batch.idx_mapping] = draft_tokens
+                if self.adaptive_verification is not None:
+                    self.adaptive_verification.record_confidences(
+                        self.speculator.draft_token_confidence_probs, input_batch
+                    )
 
-        if self.num_speculative_steps > 0 and not self.scheduler_drafts:
+        if (
+            self.num_speculative_steps > 0
+            and not self.scheduler_drafts
+            and not isinstance(self.speculator, TesseraDFlashSpeculator)
+        ):
             # Spec-decode and diffusion LLMs both use draft tokens but the latter does
             # not have a speculator (i.e. self.speculator is None)
             draft_tokens = self.req_states.draft_tokens[input_batch.idx_mapping]

@@ -119,6 +119,10 @@ class DraftTokensHandler:
         for req_id, row in zip(input_batch.req_ids, draft_tokens_np):
             self._draft_tokens_by_req[req_id] = (row, copy)
 
+    def set_draft_widths(self, req_ids: list[str], drafts: list[list[int]]) -> None:
+        for req_id, draft in zip(req_ids, drafts):
+            self._draft_tokens_by_req[req_id] = len(draft)
+
     def discard(self, req_id: str) -> None:
         self._draft_tokens_by_req.pop(req_id, None)
 

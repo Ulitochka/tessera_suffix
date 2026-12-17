@@ -32,6 +32,7 @@ from vllm.v1.worker.extensible_kv_cache import (
     num_committable_kv_blocks,
 )
 from vllm.v1.worker.gpu.model_runner import GPUModelRunner
+from vllm.v1.worker.gpu.spec_decode.dflash.tessera import TesseraDFlashSpeculator
 
 logger = init_logger(__name__)
 
@@ -77,6 +78,13 @@ def _reserved_block_count(
         # MambaManager may hold more blocks than its block-table row length.
         return num_blocks
     return min(num_blocks, group.max_num_blocks_per_req(vllm_config, max_model_len))
+
+
+def _speculator_warmup(model_runner: GPUModelRunner) -> AbstractContextManager:
+    speculator = model_runner.speculator
+    if isinstance(speculator, TesseraDFlashSpeculator):
+        return speculator.synthetic_warmup()
+    return nullcontext()
 
 
 def _warmup_token_ids(model_runner: GPUModelRunner, num_tokens: int) -> list[int]:
@@ -486,6 +494,17 @@ def run_kv_cache_sizing_warmup(
     """Run the steps an extensible KV cache measures its transient reserve on.
     These size rather than compile, so they run without JIT warmup.
     """
+    with _speculator_warmup(model_runner):
+        _run_kv_cache_sizing_warmup(
+            model_runner, worker_execute_model, worker_sample_tokens
+        )
+
+
+def _run_kv_cache_sizing_warmup(
+    model_runner: GPUModelRunner,
+    worker_execute_model: Callable[[SchedulerOutput], Any],
+    worker_sample_tokens: Callable[[GrammarOutput | None], Any],
+) -> None:
     if model_runner.is_encoder_decoder:
         return
     # Profiling skipped attention; measure it on the largest possible step,
@@ -551,7 +570,7 @@ def warmup_kernels(
     We must call the provided worker's execute_model for pipeline parallel
     coordination.
     """
-    with _fixed_draft_counts(model_runner):
+    with _fixed_draft_counts(model_runner), _speculator_warmup(model_runner):
         _warmup_kernels(model_runner, worker_execute_model, worker_sample_tokens)
         # All PP ranks must run the same forwards to match sends and receives.
         if model_runner.speculative_config is not None:

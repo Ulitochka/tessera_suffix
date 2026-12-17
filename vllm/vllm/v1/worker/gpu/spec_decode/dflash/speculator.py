@@ -68,6 +68,10 @@ class DFlashSpeculator(DraftModelSpeculator):
         # predicting the first draft token. See _prepare_dflash_inputs_kernel.
         speculator_config = speculative_config.speculator_config
         assert isinstance(speculator_config, DFlashSpeculatorConfig)
+        self.num_speculative_steps = speculator_config.draft_steps
+        self.draft_tokens = self.draft_tokens[
+            :, : self.num_speculative_steps
+        ].contiguous()
         self.sample_from_anchor = speculator_config.sample_from_anchor
         self.num_query_per_req = speculator_config.num_query_tokens
 
@@ -506,6 +510,7 @@ class DFlashSpeculator(DraftModelSpeculator):
         mm_inputs: tuple[list[torch.Tensor], torch.Tensor] | None = None,
         is_profile: bool = False,
         num_speculative_tokens: int | None = None,
+        context_precomputed: bool = False,
     ) -> torch.Tensor:
         if self.context_kv_only:
             num_speculative_tokens = 0
@@ -635,7 +640,9 @@ class DFlashSpeculator(DraftModelSpeculator):
             batch_sync.num_tokens_across_dp if batch_sync is not None else None
         )
 
-        if batch_desc.cg_mode == CUDAGraphMode.FULL:
+        if context_precomputed:
+            assert batch_desc.cg_mode == CUDAGraphMode.NONE
+        elif batch_desc.cg_mode == CUDAGraphMode.FULL:
             assert batch_desc.num_reqs is not None
             self._prepare_graph_replay(
                 input_batch,

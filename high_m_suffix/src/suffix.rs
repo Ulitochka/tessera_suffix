@@ -466,6 +466,60 @@ impl SuffixState {
         true
     }
 
+    /// Select a DFlash prefix and suffix against the original full draft's rate.
+    pub fn stitch_hybrid(
+        &mut self,
+        history: &[u32],
+        tail: &[u32],
+        drafts: &mut Vec<u32>,
+        spec: &impl SuffixCost,
+        limit: usize,
+    ) -> usize {
+        let full = drafts.len();
+        if self.cooldown > 0 || !self.cfg.on() || full == 0 {
+            self.tick_cooldown();
+            return full;
+        }
+        let p_hi = if self.cfg.max_k > SuffixCfg::DEFAULT_MAX {
+            0.995
+        } else {
+            0.96
+        };
+        let p = if self.is_hot() {
+            f64::from(self.acc_ema).clamp(0.60, p_hi)
+        } else {
+            f64::from(self.acc_ema).clamp(0.55, 0.82)
+        };
+        let score = |base: usize, total: usize| {
+            let mut expected = 1.0;
+            let mut survival = 1.0;
+            for j in 1..=total {
+                survival *= if j <= base { spec.cond(j, None) } else { p };
+                expected += survival;
+            }
+            expected / (spec.verify_ms(1 + total) + spec.draft_ms(full)).max(1e-6)
+        };
+
+        let mut best = (full, score(full, full), None);
+        for base in (1..=full).rev() {
+            let mut candidate = drafts[..base].to_vec();
+            if self.stitch((history, tail), &mut candidate, (spec, None, limit))
+                && candidate.len() > base
+            {
+                let rate = score(base, candidate.len());
+                if rate > best.1 * (1.0 + 1e-9) {
+                    best = (base, rate, Some(candidate));
+                }
+            }
+        }
+        if let Some(chosen) = best.2 {
+            *drafts = chosen;
+        }
+        self.mtp_k = best.0;
+        self.suf_k = drafts.len() - best.0;
+        best.0
+    }
+
     /// Proposes direct suffix drafts without mutating round counters.
     pub fn peek_direct(&mut self, history: &[u32], limit: usize) -> Option<Vec<u32>> {
         self.sync(history);
@@ -568,6 +622,18 @@ impl SuffixState {
         } else {
             self.k_cap = (self.k_cap + 4).max(accepted + 4).min(self.cfg.max_k);
         }
+    }
+
+    /// Observe a hybrid round after scheduler truncation.
+    pub fn observe_hybrid(&mut self, verified: usize, accepted: usize, base: usize) {
+        self.mtp_k = base.min(verified);
+        self.suf_k = verified - self.mtp_k;
+        self.observe(verified, accepted.min(verified));
+    }
+
+    /// Advance the cooldown on a round that does not call stitch.
+    pub fn tick_cooldown(&mut self) {
+        self.cooldown = self.cooldown.saturating_sub(1);
     }
 
     /// Updates suffix state and returns the external drafter's `(k, accepted)`.

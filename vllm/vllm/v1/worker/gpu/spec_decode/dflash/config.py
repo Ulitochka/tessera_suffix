@@ -89,9 +89,13 @@ class DFlashSpeculatorConfig(DraftModelSpeculatorConfig):
         return bool(nested if nested is not None else top_level)
 
     @property
+    def draft_steps(self) -> int:
+        return self.num_speculative_tokens
+
+    @property
     def num_query_tokens(self) -> int:
         """Query tokens per request in one draft forward pass."""
-        return self.num_speculative_tokens + (0 if self.sample_from_anchor else 1)
+        return self.draft_steps + (0 if self.sample_from_anchor else 1)
 
     @property
     def num_lookahead_tokens(self) -> int:
@@ -101,3 +105,58 @@ class DFlashSpeculatorConfig(DraftModelSpeculatorConfig):
         # The draft pass has num_lookahead_tokens queries for every request.
         num_queries = self.num_lookahead_tokens
         return max_num_batched_tokens // num_queries if num_queries else None
+
+
+class TesseraDFlashSpeculatorConfig(DFlashSpeculatorConfig):
+    speculator_class = (
+        "vllm.v1.worker.gpu.spec_decode.dflash.tessera.TesseraDFlashSpeculator"
+    )
+    supported_options = frozenset({"speculator_options"})
+
+    @classmethod
+    def apply_options(cls, spec: "SpeculativeConfig") -> None:
+        from pathlib import Path
+
+        options = spec.speculator_options or {}
+        library = options.get("library")
+        if not isinstance(library, str) or not Path(library).is_absolute():
+            raise ValueError("tessera_dflash requires an absolute library path")
+        steps = options.get("draft_tokens", 15)
+        positive = {
+            "draft_tokens": steps,
+            "suffix_max": options.get("suffix_max", 16),
+            "suffix_min": options.get("suffix_min", 4),
+        }
+        for name, value in positive.items():
+            if type(value) is not int or value < 1:
+                raise ValueError(f"tessera_dflash: {name} must be a positive integer")
+        bypass_min = options.get("bypass_min", 6)
+        if type(bypass_min) is not int or bypass_min < 0:
+            raise ValueError("tessera_dflash: bypass_min must be a nonnegative integer")
+        for name in ("enable_bypass", "enable_stitch"):
+            if type(options.get(name, True)) is not bool:
+                raise ValueError(f"tessera_dflash: {name} must be a boolean")
+        if steps > spec.num_speculative_tokens:
+            raise ValueError("draft_tokens exceeds the target verification budget")
+        assert spec.draft_model_config is not None
+        hf_config = spec.draft_model_config.hf_config
+        if cls(spec).num_query_tokens > getattr(hf_config, "block_size", 0):
+            raise ValueError("DFlash query width exceeds the checkpoint block_size")
+        if (
+            spec.draft_sample_method != "greedy"
+            or spec.rejection_sample_method != "standard"
+            or spec.enable_adaptive_verification
+            or spec.uses_dynamic_speculative_decoding()
+            or spec.prefill_context_kv_only
+        ):
+            raise ValueError(
+                "tessera_dflash requires standard fixed-budget verification"
+            )
+
+    @property
+    def draft_steps(self) -> int:
+        return (self.spec_config.speculator_options or {}).get("draft_tokens", 15)
+
+    @property
+    def num_lookahead_tokens(self) -> int:
+        return max(super().num_lookahead_tokens, self.num_scheduled_spec_tokens)

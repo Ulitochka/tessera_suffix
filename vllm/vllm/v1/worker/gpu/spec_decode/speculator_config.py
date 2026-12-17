@@ -389,7 +389,9 @@ _CONFIG_BY_TARGET_MODEL_TYPE: dict[str, dict[str, str]] = {
 }
 
 # Custom speculative methods' configs (or their qualified names), by name.
-_CUSTOM_CONFIGS: dict[str, "type[SpeculatorConfig] | str"] = {}
+_CUSTOM_CONFIGS: dict[str, "type[SpeculatorConfig] | str"] = {
+    "tessera_dflash": _builtin("dflash.config", "TesseraDFlashSpeculatorConfig"),
+}
 
 
 def register_speculative_method(

@@ -16,6 +16,7 @@ from pathlib import Path
 from time import perf_counter
 
 ROOT = Path(__file__).resolve().parent
+os.environ.setdefault("VLLM_ALLOW_INSECURE_SERIALIZATION", "1")
 PROMPT = "Solve the following problem. Put the final numerical answer on a new line as #### <number>.\n\n"
 WARMUP_QUESTIONS = (
     "There are 6 boxes and each box holds 7 pencils. How many pencils are there?",
@@ -121,11 +122,12 @@ def load_configuration(path):
     if spec is not None:
         if not isinstance(spec, dict) or spec.get("method") not in (
             "dflash",
+            "tessera_dflash",
             "suffix",
             "tessera_suffix",
         ):
             raise ValueError(
-                "speculative_config must be null or select dflash, suffix or tessera_suffix"
+                "speculative_config must be null or select dflash, tessera_dflash, suffix or tessera_suffix"
             )
         tokens = spec.get("num_speculative_tokens")
         if type(tokens) is not int or tokens < 1:
@@ -162,7 +164,7 @@ def prepare_assets(args, speculative):
     paths = {}
     names = ["gsm8k", "target"]
     # Fetch the pinned draft checkpoint only for DFlash with no custom model path.
-    if speculative and speculative["method"] == "dflash" and "model" not in speculative:
+    if speculative and speculative["method"] in ("dflash", "tessera_dflash") and "model" not in speculative:
         names.append("draft")
     for name in names:
         asset = ASSETS[name]
@@ -220,7 +222,7 @@ def resolve_configuration(spec, paths, args):
     if spec is None:
         return None
     spec = spec.copy()
-    if spec["method"] == "dflash":
+    if spec["method"] in ("dflash", "tessera_dflash"):
         location = spec.get("model", paths.get("draft"))
         if not isinstance(location, str) or not location:
             raise ValueError("DFlash model must be a local path")
@@ -229,12 +231,15 @@ def resolve_configuration(spec, paths, args):
             raise ValueError(f"Missing or incomplete DFlash model: {draft}")
         draft_config = json.loads((draft / "config.json").read_text(encoding="utf-8"))
         # The benchmark's DFlash checkpoint reserves one slot for the anchor.
-        if spec["num_speculative_tokens"] >= draft_config["block_size"]:
+        draft_steps = spec["num_speculative_tokens"]
+        if spec["method"] == "tessera_dflash":
+            draft_steps = (spec.get("speculator_options") or {}).get("draft_tokens", 15)
+        if draft_steps >= draft_config["block_size"]:
             raise ValueError(
                 "num_speculative_tokens must be smaller than the DFlash block_size"
             )
         spec["model"] = str(draft)
-    elif spec["method"] == "tessera_suffix":
+    if spec["method"] in ("tessera_suffix", "tessera_dflash"):
         options = dict(spec.get("speculator_options") or {})
         library = options.get("library")
         if library is not None:
@@ -388,7 +393,7 @@ def run_mode(run_dir, mode, config, data, speculative):
     print(
         f"[{mode}] Initializing vLLM for target {config['engine']['model']}", flush=True
     )
-    if speculative and speculative["method"] == "dflash":
+    if speculative and speculative["method"] in ("dflash", "tessera_dflash"):
         print(f"[{mode}] DFlash draft checkpoint {speculative['model']}", flush=True)
     start = perf_counter()
     # Startup includes model registry inspection before the GPU workers load weights.
@@ -415,6 +420,9 @@ def run_mode(run_dir, mode, config, data, speculative):
             ),
             use_tqdm=False,
         )
+    hybrid = speculative and speculative["method"] == "tessera_dflash"
+    if hybrid:
+        llm.collective_rpc("read_tessera_dflash_metrics", kwargs={"reset": True})
     prompts = [{"prompt_token_ids": row["prompt_token_ids"]} for row in data["inputs"]]
     params = SamplingParams(**sampling)
     print(f"[{mode}] Generating answers for {len(prompts)} GSM8K questions", flush=True)
@@ -427,6 +435,8 @@ def run_mode(run_dir, mode, config, data, speculative):
         for result in results:
             file.write(json.dumps(result, ensure_ascii=False) + "\n")
     metrics = summarize(results, elapsed, load_time)
+    if hybrid:
+        (metrics["tessera_dflash"],) = llm.collective_rpc("read_tessera_dflash_metrics")
     print(
         f"[{mode}] Generated {metrics['output_tokens']:,} tokens in {elapsed:.1f} s "
         f"({metrics['output_tokens_per_second']:.1f} output tok/s)",
@@ -512,6 +522,22 @@ def write_report(run_dir, configs, metrics, failures):
             "`MAL = 1 + Accepted/step`.",
         ]
     )
+    hybrids = [(mode, row["tessera_dflash"]) for mode, row in metrics.items()
+               if "tessera_dflash" in row]
+    if hybrids:
+        lines.extend([
+            "",
+            "## Tessera DFlash",
+            "",
+            "| Mode | DFlash verified | DFlash accepted | Suffix verified | Suffix accepted | DFlash launches | DFlash query rows | Bypass rounds |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|",
+        ])
+        columns = ("dflash_verified", "dflash_accepted", "suffix_verified",
+                   "suffix_accepted", "dflash_launches", "dflash_rows", "bypass_rounds")
+        for mode, counters in hybrids:
+            lines.append("| " + " | ".join(
+                [mode, *(str(counters.get(key, 0)) for key in columns)]
+            ) + " |")
     (run_dir / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -524,6 +550,10 @@ def benchmark_configuration(args, run_dir, mode, speculative):
         raise ValueError("--tensor-parallel-size exceeds the visible CUDA devices")
     if args.local_only:
         os.environ["HF_HUB_OFFLINE"] = "1"
+    if speculative and speculative["method"] == "tessera_dflash" and (
+        not args.enforce_eager or args.temperature != 0 or args.tensor_parallel_size != 1
+    ):
+        raise ValueError("tessera_dflash requires --enforce-eager, greedy sampling and TP=1")
     paths = prepare_assets(args, speculative)
     spec = resolve_configuration(speculative, paths, args)
     # Once the assets are resolved, model and tokenizer loading use local files.

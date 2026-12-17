@@ -1,0 +1,8 @@
+{
+  "source": "/content/drive/Othercomputers/MacBookPro2/suffix_decoding/configs/gsm8k/02-dflash-opd.json",
+  "speculative_config": {
+    "method": "dflash",
+    "num_speculative_tokens": 15,
+    "model": "/content/drive/Othercomputers/MacBookPro2/suffix_decoding/assets/models/Qwen3-8B-Ins-Draft-OPD"
+  }
+}

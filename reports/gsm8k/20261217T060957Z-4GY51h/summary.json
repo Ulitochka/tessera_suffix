@@ -1,0 +1,128 @@
+{
+  "configs": [
+    "baseline",
+    "dflash",
+    "suffix",
+    "tessera_suffix",
+    "tessera_dflash_hybrid"
+  ],
+  "baseline": "baseline",
+  "results": {
+    "baseline": {
+      "questions": 100,
+      "accuracy": 0.87,
+      "strict_accuracy": 0.79,
+      "length_stops": 0,
+      "output_tokens": 24049,
+      "model_load_seconds": 41.070501147999494,
+      "generation_seconds": 61.58814323600018,
+      "output_tokens_per_second": 390.4810039141205,
+      "requests_per_second": 1.6236891509589608,
+      "speculative_decoding": null,
+      "speedup_vs_baseline": 1.0,
+      "exact_token_matches_vs_baseline": 100
+    },
+    "dflash": {
+      "questions": 100,
+      "accuracy": 0.89,
+      "strict_accuracy": 0.8,
+      "length_stops": 0,
+      "output_tokens": 24129,
+      "model_load_seconds": 42.5775433889994,
+      "generation_seconds": 11.313074282999878,
+      "output_tokens_per_second": 2132.842001776526,
+      "requests_per_second": 8.839330273846933,
+      "speculative_decoding": {
+        "num_spec_steps": 3662,
+        "num_draft_tokens": 54930,
+        "num_accepted_draft_tokens": 20492,
+        "num_verified_draft_tokens": 54930,
+        "accepted_per_step": 5.595849262697979,
+        "mean_acceptance_length": 6.595849262697979,
+        "acceptance_rate": 0.37305661751319863
+      },
+      "speedup_vs_baseline": 5.4620890143112,
+      "exact_token_matches_vs_baseline": 42
+    },
+    "suffix": {
+      "questions": 100,
+      "accuracy": 0.91,
+      "strict_accuracy": 0.82,
+      "length_stops": 0,
+      "output_tokens": 24015,
+      "model_load_seconds": 40.93669860099999,
+      "generation_seconds": 33.91167358999974,
+      "output_tokens_per_second": 708.1632210296403,
+      "requests_per_second": 2.948837064458215,
+      "speculative_decoding": {
+        "num_spec_steps": 13169,
+        "num_draft_tokens": 105352,
+        "num_accepted_draft_tokens": 10758,
+        "num_verified_draft_tokens": 105352,
+        "accepted_per_step": 0.8169185207684714,
+        "mean_acceptance_length": 1.8169185207684713,
+        "acceptance_rate": 0.10211481509605892
+      },
+      "speedup_vs_baseline": 1.8135663807742834,
+      "exact_token_matches_vs_baseline": 46
+    },
+    "tessera_suffix": {
+      "questions": 100,
+      "accuracy": 0.91,
+      "strict_accuracy": 0.83,
+      "length_stops": 1,
+      "output_tokens": 24478,
+      "model_load_seconds": 40.4761752710001,
+      "generation_seconds": 56.91509447499993,
+      "output_tokens_per_second": 430.07922987375537,
+      "requests_per_second": 1.7570031451660895,
+      "speculative_decoding": {
+        "num_spec_steps": 869,
+        "num_draft_tokens": 3655,
+        "num_accepted_draft_tokens": 1237,
+        "num_verified_draft_tokens": 3655,
+        "accepted_per_step": 1.4234752589182968,
+        "mean_acceptance_length": 2.423475258918297,
+        "acceptance_rate": 0.3384404924760602
+      },
+      "speedup_vs_baseline": 1.1014088407956046,
+      "exact_token_matches_vs_baseline": 45
+    },
+    "tessera_dflash_hybrid": {
+      "questions": 100,
+      "accuracy": 0.89,
+      "strict_accuracy": 0.86,
+      "length_stops": 0,
+      "output_tokens": 24111,
+      "model_load_seconds": 41.40045799500058,
+      "generation_seconds": 12.825964290999764,
+      "output_tokens_per_second": 1879.8586564691414,
+      "requests_per_second": 7.796684735055126,
+      "speculative_decoding": {
+        "num_spec_steps": 3936,
+        "num_draft_tokens": 54637,
+        "num_accepted_draft_tokens": 20205,
+        "num_verified_draft_tokens": 54637,
+        "accepted_per_step": 5.133384146341464,
+        "mean_acceptance_length": 6.133384146341464,
+        "acceptance_rate": 0.36980434504090637
+      },
+      "tessera_dflash": {
+        "target_output_wait_ms": 144.21263500298664,
+        "dflash_verified": 53245,
+        "dflash_accepted": 19747,
+        "suffix_verified": 1392,
+        "suffix_accepted": 458,
+        "dflash_launches": 298,
+        "draft_and_copy_ms": 2076.0387560076197,
+        "dflash_rows": 62624,
+        "dflash_proposed": 54734,
+        "suffix_proposed": 1395,
+        "bypass_rounds": 122
+      },
+      "speedup_vs_baseline": 4.8142128237372175,
+      "exact_token_matches_vs_baseline": 45
+    }
+  },
+  "failures": {}
+}

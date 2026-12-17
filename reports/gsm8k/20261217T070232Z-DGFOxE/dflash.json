@@ -1,0 +1,20 @@
+{
+  "questions": 150,
+  "accuracy": 0.9133333333333333,
+  "strict_accuracy": 0.8066666666666666,
+  "length_stops": 1,
+  "output_tokens": 36250,
+  "model_load_seconds": 40.89565460599988,
+  "generation_seconds": 16.83564402399861,
+  "output_tokens_per_second": 2153.1697836047683,
+  "requests_per_second": 8.909668070088696,
+  "speculative_decoding": {
+    "num_spec_steps": 5574,
+    "num_draft_tokens": 83610,
+    "num_accepted_draft_tokens": 30717,
+    "num_verified_draft_tokens": 83610,
+    "accepted_per_step": 5.510764262648008,
+    "mean_acceptance_length": 6.510764262648008,
+    "acceptance_rate": 0.3673842841765339
+  }
+}

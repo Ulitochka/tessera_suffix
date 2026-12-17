@@ -1597,6 +1597,20 @@ class Worker(WorkerBase):
     def take_draft_token_ids(self) -> DraftTokenIds | None:
         return self.model_runner.take_draft_token_ids()
 
+    def read_tessera_dflash_metrics(
+        self, *, reset: bool = False
+    ) -> dict[str, int | float]:
+        from vllm.v1.worker.gpu.spec_decode.dflash.tessera import (
+            TesseraDFlashSpeculator,
+        )
+
+        speculator = self.model_runner.speculator
+        if not isinstance(speculator, TesseraDFlashSpeculator):
+            raise ValueError("Tessera DFlash metrics require the tessera_dflash method")
+        if reset:
+            speculator.metrics.clear()
+        return dict(speculator.metrics)
+
     def profile(
         self,
         is_start: bool = True,
